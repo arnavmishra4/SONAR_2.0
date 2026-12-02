@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SONAR 2.0 — What the jungle hid</title>
+<link rel="stylesheet" href="/src/shared/base.css">
+<style>
+  :root { --hud-line:rgba(61,255,180,.25); }
+  body { background:var(--bg-0); color:var(--text-hi); font-family:Inter,sans-serif; overflow-x:hidden; }
+  canvas#gl { position:fixed; inset:0; width:100vw; height:100vh; display:block; z-index:0; }
+  .mono { font-family:'JetBrains Mono',monospace; text-transform:uppercase; letter-spacing:.12em; font-size:12px; color:var(--scan); }
+
+  /* foreground parallax leaves */
+  #leaves { position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+  #leaves svg { position:absolute; left:50%; top:50%; width:46vmax; height:46vmax; margin:-23vmax; opacity:0; will-change:transform,opacity; }
+
+  /* HUD */
+  .hud { position:fixed; inset:0; pointer-events:none; z-index:3; }
+  .corner { position:absolute; width:28px; height:28px; border:1px solid var(--hud-line); }
+  .tl { top:20px; left:20px; border-right:0; border-bottom:0; } .tr { top:20px; right:20px; border-left:0; border-bottom:0; }
+  .bl { bottom:20px; left:20px; border-right:0; border-top:0; } .br { bottom:20px; right:20px; border-left:0; border-top:0; }
+  #counter { position:absolute; top:28px; left:62px; }
+  #status { position:absolute; top:28px; right:62px; color:var(--text-lo); }
+  .rail { position:absolute; right:32px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:14px; }
+  .rail i { display:block; width:12px; height:1px; background:var(--hud-line); transition:all .4s; margin-left:auto; }
+  .rail i.on { width:30px; background:var(--scan); box-shadow:0 0 8px var(--scan); }
+  #panel { position:absolute; right:62px; bottom:56px; width:168px; border:1px solid var(--hud-line); background:rgba(4,10,7,.55); backdrop-filter:blur(4px); padding:10px; }
+  #panel canvas { display:block; width:146px; height:161px; margin-bottom:8px; border:1px solid var(--hud-line); image-rendering:pixelated; }
+  #panel .row { display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.1em; color:var(--text-lo); line-height:1.7; }
+  #panel .row b { color:var(--scan); font-weight:500; }
+
+  /* Story: tall sections with pinned copy */
+  main { position:relative; z-index:2; pointer-events:none; }
+  section { position:relative; }
+  .pin { position:sticky; top:0; height:100vh; display:flex; align-items:flex-end; padding:0 80px 90px; }
+  .copy { max-width:540px; opacity:0; transform:translateY(24px); transition:opacity .7s, transform .7s; }
+  section.in .copy { opacity:1; transform:none; }
+  h1 { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(72px,13vw,170px); letter-spacing:-.03em; line-height:.9; text-shadow:0 0 40px rgba(61,255,180,.25); }
+  h2 { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(32px,4.4vw,56px); letter-spacing:-.02em; line-height:1.02; margin:14px 0 16px; text-shadow:0 2px 24px rgba(4,10,7,.9); }
+  p { color:var(--text-lo); font-size:17px; line-height:1.6; text-shadow:0 1px 12px rgba(4,10,7,.95); }
+  .sub { font-family:'Space Grotesk',sans-serif; font-size:clamp(22px,2.6vw,34px); color:var(--contour); margin-top:14px; }
+  .cue { margin-top:36px; display:flex; align-items:center; gap:12px; }
+  .cue::before { content:''; width:1px; height:36px; background:linear-gradient(var(--scan),transparent); animation:drip 1.8s infinite; }
+  @keyframes drip { 0%{transform:scaleY(0);transform-origin:top} 50%{transform:scaleY(1);transform-origin:top} 51%{transform-origin:bottom} 100%{transform:scaleY(0);transform-origin:bottom} }
+  .layers { list-style:none; margin-top:18px; display:grid; grid-template-columns:1fr 1fr; gap:6px 24px; }
+  .layers li { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-lo); letter-spacing:.06em; opacity:.35; transition:opacity .3s, color .3s; }
+  .layers li.on { opacity:1; color:var(--text-hi); }
+  .layers li b { color:var(--scan); font-weight:500; margin-right:8px; }
+  .tag { display:inline-block; margin-top:18px; padding:8px 12px; border:1px solid var(--anomaly); color:var(--anomaly); font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.1em; box-shadow:0 0 18px rgba(255,181,71,.25); background:rgba(4,10,7,.5); }
+  .pipe { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:22px 0 28px; }
+  .pipe span { font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.08em; padding:8px 10px; border:1px solid var(--hud-line); color:var(--text-hi); background:rgba(4,10,7,.6); }
+  .pipe em { color:var(--scan-dim); font-style:normal; }
+  .btns { display:flex; gap:14px; pointer-events:auto; }
+  .btn { font-family:'JetBrains Mono',monospace; text-transform:uppercase; letter-spacing:.12em; font-size:12px; color:var(--scan); text-decoration:none; padding:13px 18px; border:1px solid var(--scan); background:rgba(4,10,7,.5); transition:box-shadow .3s, background .3s; }
+  .btn:hover { box-shadow:0 0 22px rgba(61,255,180,.45); background:rgba(61,255,180,.08); }
+  #nogl { position:absolute; inset:0 0 auto; z-index:4; padding:96px 16px 0; text-align:center; } /* top of the first screen, clear of the title */
+  #nogl[hidden] { display:none; }
+  #loading { position:fixed; inset:0; z-index:9; display:grid; place-items:center; background:var(--bg-0); transition:opacity .8s; }
+
+  @media (max-width:700px) {
+    .pin { padding:0 16px 70px; }
+    .rail, #status, #panel { display:none; }
+    p { font-size:15px; }
+    .layers { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="loading" class="mono">Loading LiDAR tile…</div>
+<div id="leaves"></div>
+<div id="nogl" class="mono" hidden>This experience needs WebGL. Try a recent desktop browser.</div>
+
+<div class="hud">
+  <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+  <div id="counter" class="mono">01 / 11 — Orbit</div>
+  <div id="status" class="mono">AOI_0008 · NASA LIDAR · 1 M</div>
+  <div class="rail" id="rail"></div>
+  <div id="panel">
+    <canvas id="minimap" width="146" height="161"></canvas>
+    <div class="row"><span>ALT</span><b id="r-alt">—</b></div>
+    <div class="row"><span>MODE</span><b id="r-mode">—</b></div>
+    <div class="row"><span>SWATH</span><b id="r-swath">—</b></div>
+    <div class="row"><span>LAT/LON</span><b>−3.359 −55.006</b></div>
+  </div>
+</div>
+
+<main>
+  <section data-name="Orbit" data-mode="PASSIVE" style="height:100vh"><div class="pin"><div class="copy">
+    <div class="mono">Tapajós · Amazon rainforest</div>
+    <h1>SONAR 2.0</h1>
+    <div class="sub">What the jungle hid.</div>
+    <div class="cue mono">Scroll to descend</div>
+  </div></div></section>
+
+  <section data-name="Descent" data-mode="APPROACH" style="height:150vh"><div class="pin"><div class="copy">
+    <div class="mono">02 · Descent</div>
+    <h2>The forest keeps its secrets.</h2>
+    <p>Under an unbroken roof of leaves, the shape of the ground is invisible from above. Whatever people built here, the trees have covered.</p>
+  </div></div></section>
+
+  <section data-name="Survey flight" data-mode="LIDAR ACQ" style="height:300vh"><div class="pin"><div class="copy">
+    <div class="mono">03 · Survey flight</div>
+    <h2>Fly the survey.</h2>
+    <p>An aircraft sweeps the forest in parallel lines, firing laser pulses that slip through the gaps in the leaves. Every pulse that comes back becomes a point.</p>
+  </div></div></section>
+
+  <section data-name="Point cloud" data-mode="RETURNS" style="height:130vh"><div class="pin"><div class="copy">
+    <div class="mono">04 · Point cloud</div>
+    <h2>A forest made of light.</h2>
+    <p>Each return is a point: canopy, branches and, through the gaps, the ground itself. Coloured here by height.</p>
+  </div></div></section>
+
+  <section data-name="Classification" data-mode="CLASSIFY" style="height:200vh"><div class="pin"><div class="copy">
+    <div class="mono">05 · Classification</div>
+    <h2>Peel back the canopy.</h2>
+    <p>Points are sorted by what they hit. Throw away the vegetation, keep the ground returns, and rebuild the surface underneath.</p>
+  </div></div></section>
+
+  <section data-name="Bare earth" data-mode="DTM" style="height:160vh"><div class="pin"><div class="copy">
+    <div class="mono">06 · Bare earth</div>
+    <h2>Ground no one has seen.</h2>
+    <p>Real NASA LiDAR at 1 m resolution. Nearly 70 metres of ridges and valleys, hidden under the canopy.</p>
+  </div></div></section>
+
+  <section data-name="Fusion" data-mode="FUSION" style="height:260vh"><div class="pin"><div class="copy">
+    <div class="mono">07 · Fusion</div>
+    <h2>Seven ways to read the land.</h2>
+    <p>LiDAR, Sentinel-2 and river data, stacked into one picture of every patch.</p>
+    <ul class="layers" id="layer-list">
+      <li><b>01</b>Elevation</li><li><b>02</b>Slope</li><li><b>03</b>Roughness</li><li><b>04</b>Vegetation · NDVI</li>
+      <li><b>05</b>Water · NDWI</li><li><b>06</b>Flow accumulation</li><li><b>07</b>Flow direction</li>
+    </ul>
+  </div></div></section>
+
+  <section data-name="Patches" data-mode="TILING" style="height:140vh"><div class="pin"><div class="copy">
+    <div class="mono">08 · Patches</div>
+    <h2>Cut it into pieces.</h2>
+    <p>The terrain is sliced into overlapping 64 × 64 m patches. Each one is a seven-layer stack the model can read.</p>
+  </div></div></section>
+
+  <section data-name="The model" data-mode="INFERENCE" style="height:170vh"><div class="pin"><div class="copy">
+    <div class="mono">09 · The model</div>
+    <h2>Learn the normal. Hunt the strange.</h2>
+    <p>An autoencoder learns what natural terrain looks like. Isolation Forest, K-Means and similarity to known sites score what it can't explain, and a meta-learner combines them. These towers are the model's real scores for this tile.</p>
+  </div></div></section>
+
+  <section data-name="Discovery" data-mode="TARGET" style="height:170vh"><div class="pin"><div class="copy">
+    <div class="mono">10 · Discovery</div>
+    <h2>The highest score in the survey.</h2>
+    <p>Out of every patch across seven areas of forest, this is the one the model ranked first.</p>
+    <div class="tag">◎ −3.35505°, −55.00339° · SCORE 0.95</div>
+  </div></div></section>
+
+  <section data-name="How it's built" data-mode="STANDBY" style="height:100vh"><div class="pin"><div class="copy">
+    <div class="mono">11 · How it's built</div>
+    <h2>Seven areas. One shortlist.</h2>
+    <p>Every surveyed area at its real position, with how many patches the model flagged in each.</p>
+    <div class="pipe">
+      <span>7-channel fusion</span><em>→</em><span>ResUNet autoencoder</span><em>→</em>
+      <span>Isolation Forest · K-Means · Site similarity</span><em>→</em><span>Meta-learner</span><em>→</em><span>API</span>
+    </div>
+    <div class="btns">
+      <a class="btn" href="/explore.html" style="background:rgba(61,255,180,.12)">Explore all 7 areas →</a>
+      <a class="btn" href="https://github.com/arnavmishra4/SONAR-2.0" target="_blank" rel="noopener">View on GitHub</a>
+      <a class="btn" href="https://arnavmishra4.github.io" target="_blank" rel="noopener">Portfolio</a>
+    </div>
+  </div></div></section>
+</main>
+
+<script type="module" src="/src/story/main.js"></script>
+</body>
+</html>

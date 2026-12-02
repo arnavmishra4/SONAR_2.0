@@ -10,4 +10,5 @@ test('beatFromScroll', () => {
   assert.equal(beatFromScroll(99999, sections), 3);
   assert.equal(beatFromScroll(-50, sections), 0);
   assert.equal(beatFromScroll(10, []), 0);
+  assert.ok(Number.isFinite(beatFromScroll(0, [[0, 0], [0, 0]]))); // zero-size viewport: no NaN
 });
