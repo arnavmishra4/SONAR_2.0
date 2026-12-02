@@ -1,0 +1,125 @@
+{
+ "aois": [
+  {
+   "id": "AOI_0000",
+   "bounds": {
+    "min_lat": -3.372548038,
+    "max_lat": -3.363488118,
+    "min_lon": -55.00192748,
+    "max_lon": -54.99291243
+   },
+   "patches": 900,
+   "flagged": 289,
+   "top": 0.9142,
+   "reliefM": 19.1,
+   "size": [
+    1000,
+    1000
+   ]
+  },
+  {
+   "id": "AOI_0001",
+   "bounds": {
+    "min_lat": -3.354481763,
+    "max_lat": -3.347678858,
+    "min_lon": -55.01009295,
+    "max_lon": -55.00194596
+   },
+   "patches": 594,
+   "flagged": 509,
+   "top": 0.9407,
+   "reliefM": 20.3,
+   "size": [
+    904,
+    751
+   ]
+  },
+  {
+   "id": "AOI_0003",
+   "bounds": {
+    "min_lat": -3.372564856,
+    "max_lat": -3.363506666,
+    "min_lon": -55.01009771,
+    "max_lon": -55.00190913
+   },
+   "patches": 810,
+   "flagged": 268,
+   "top": 0.93,
+   "reliefM": 79.0,
+   "size": [
+    909,
+    1000
+   ]
+  },
+  {
+   "id": "AOI_0004",
+   "bounds": {
+    "min_lat": -3.381570851,
+    "max_lat": -3.372516403,
+    "min_lon": -54.99291234,
+    "max_lon": -54.98656762
+   },
+   "patches": 630,
+   "flagged": 460,
+   "top": 0.8862,
+   "reliefM": 20.4,
+   "size": [
+    704,
+    1000
+   ]
+  },
+  {
+   "id": "AOI_0006",
+   "bounds": {
+    "min_lat": -3.363488027,
+    "max_lat": -3.35443357,
+    "min_lon": -54.99294934,
+    "max_lon": -54.98656813
+   },
+   "patches": 630,
+   "flagged": 284,
+   "top": 0.9277,
+   "reliefM": 14.3,
+   "size": [
+    708,
+    1000
+   ]
+  },
+  {
+   "id": "AOI_0007",
+   "bounds": {
+    "min_lat": -3.381606399,
+    "max_lat": -3.372548129,
+    "min_lon": -55.01009761,
+    "max_lon": -55.00189064
+   },
+   "patches": 810,
+   "flagged": 57,
+   "top": 0.8316,
+   "reliefM": 79.2,
+   "size": [
+    910,
+    1000
+   ]
+  },
+  {
+   "id": "AOI_0008",
+   "bounds": {
+    "min_lat": -3.36352331,
+    "max_lat": -3.354465201,
+    "min_lon": -55.01009768,
+    "max_lon": -55.00192757
+   },
+   "patches": 810,
+   "flagged": 363,
+   "top": 0.9507,
+   "reliefM": 68.6,
+   "size": [
+    906,
+    1000
+   ]
+  }
+ ],
+ "totalAnomalies": 2230,
+ "totalPatches": 5184
+}
