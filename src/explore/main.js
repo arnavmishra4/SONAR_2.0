@@ -12,6 +12,7 @@ import { fmt, renderAreas, renderCands, createOverview, initLayers, showPatch } 
 const mobile = matchMedia('(max-width: 760px)').matches;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
+const loadFailed = err => { console.error(err); $('loading').textContent = 'Could not load the area.'; $('loading').classList.add('on'); };
 
 function noGL() {
   ['gl', 'left', 'layers', 'patch', 'hint', 'loading'].forEach(id => $(id).remove());
@@ -58,9 +59,11 @@ async function main() {
   // ---------- area loading: the last request wins, a stale load is disposed unseen ----------
   async function showArea(id) {
     const token = ++loadToken;
-    $('loading').classList.add('on');
+    $('loading').textContent = 'Loading area…'; $('loading').classList.add('on');
     const reliefM = index.aois.find(a => a.id === id).reliefM; // index.json has it, so hs is known before meta.json loads
-    const next = await loadArea(id, { hs: Math.max(reliefM * 0.22, 5) });
+    let next;
+    try { next = await loadArea(id, { hs: Math.max(reliefM * 0.22, 5) }); }
+    catch (err) { if (token === loadToken) loadFailed(err); return false; }
     if (token !== loadToken) { Object.values(next.textures).forEach(t => t.dispose()); return false; }
     area = next;
     terrain.setArea(area);
@@ -72,7 +75,7 @@ async function main() {
     $('loading').classList.remove('on');
     return true;
   }
-  async function switchArea(id) { state.aoi = id; state.patch = null; selectPatch(null); if (await showArea(id)) writeHash(); }
+  async function switchArea(id) { state.aoi = id; state.patch = null; selectPatch(null); if (await showArea(id)) selectPatch(null); } // drops anything picked on the old area mid-load; also writes the hash
 
   // ---------- patch selection ----------
   function selectPatch(p, cell) {
@@ -135,4 +138,4 @@ async function main() {
   })();
 }
 
-main().catch(err => { console.error(err); $('loading').textContent = 'Could not load the area.'; $('loading').classList.add('on'); });
+main().catch(loadFailed);
