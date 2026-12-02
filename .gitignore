@@ -1,0 +1,8 @@
+node_modules/
+dist/
+demo/
+.venv/
+scripts/.cache/
+.superpowers/
+.DS_Store
+.superdesign/
