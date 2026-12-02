@@ -34,7 +34,7 @@ async function main() {
   const { renderer, scene, camera } = gl;
 
   // ---------- data ----------
-  const [area, index] = await Promise.all([loadArea('AOI_0008', { hs: 14 }), fetch('/data/index.json').then(r => r.json())]);
+  const [area, index] = await Promise.all([loadArea('AOI_0008', { hs: 14 }), fetch('/data/index.json').then(r => { if (!r.ok) throw new Error(`index.json: HTTP ${r.status}`); return r.json(); })]);
   const { meta, SX, SZ, HS, heightAt } = area, SW = SX / 3;
   // texture uv: u = column fraction, v = row fraction (north = 0). World: x across, north toward +z.
   const worldX = u => (u - 0.5) * SX;

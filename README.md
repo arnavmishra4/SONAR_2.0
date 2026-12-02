@@ -14,3 +14,5 @@ or `npm run data` (uses `.venv/bin/python` if present).
 
     npm install
     npm run dev
+
+Node 21+ is needed to run the tests (`npm test`).

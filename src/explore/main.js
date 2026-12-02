@@ -26,7 +26,9 @@ async function main() {
   catch { return noGL(); }
   const { renderer, scene, camera } = gl;
 
-  const index = await (await fetch('/data/index.json')).json();
+  const ir = await fetch('/data/index.json');
+  if (!ir.ok) throw new Error(`index.json: HTTP ${ir.status}`);
+  const index = await ir.json();
   $('summary').textContent = `${index.aois.length} areas · ${fmt(index.totalPatches)} patches · ${fmt(index.totalAnomalies)} flagged`;
 
   const state = parseHash(location.hash, index.aois.map(a => a.id));
@@ -63,7 +65,7 @@ async function main() {
     const reliefM = index.aois.find(a => a.id === id).reliefM; // index.json has it, so hs is known before meta.json loads
     let next;
     try { next = await loadArea(id, { hs: Math.max(reliefM * 0.22, 5) }); }
-    catch (err) { if (token === loadToken) loadFailed(err); return false; }
+    catch (err) { if (token === loadToken) { loadFailed(err); state.aoi = area?.id ?? state.aoi; renderAreas(index, state); writeHash(); } return false; }
     if (token !== loadToken) { Object.values(next.textures).forEach(t => t.dispose()); return false; }
     area = next;
     terrain.setArea(area);
@@ -128,7 +130,7 @@ async function main() {
 
   const clock = new THREE.Clock();
   (function frame() {
-    U.uTime.value = clock.getElapsedTime();
+    if (!reduce) U.uTime.value = clock.getElapsedTime();
     if (fly) {
       const k = Math.min((performance.now() - fly.s) / 1200, 1), e = k * k * (3 - 2 * k);
       camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (k >= 1) fly = null;
