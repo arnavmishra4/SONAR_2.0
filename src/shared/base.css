@@ -1,0 +1,12 @@
+/* Shared tokens, reset and type for every page. Page layout lives with the page. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap');
+
+:root {
+  --bg-0: #040A07; --scan: #3DFFB4; --scan-dim: #1F8F68; --contour: #7CFFD6;
+  --anomaly: #FFB547; --text-hi: #E8F5EE; --text-lo: #7FA595;
+  --font-body: Inter, sans-serif; --font-mono: 'JetBrains Mono', monospace; --font-display: 'Space Grotesk', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg-0); color: var(--text-hi); font-family: var(--font-body); }
+canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+.mono { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .12em; }
