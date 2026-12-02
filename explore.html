@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SONAR 2.0 — Explorer</title>
+<link rel="stylesheet" href="/src/shared/base.css">
+<style>
+  :root { --panel:rgba(4,10,7,.72); --line:rgba(61,255,180,.22); }
+  html, body { height:100%; overflow:hidden; }
+  canvas#gl { cursor:crosshair; }
+  .mono { font-size:11px; }
+  .panel { position:fixed; background:var(--panel); border:1px solid var(--line); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  h1 { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:22px; letter-spacing:-.01em; }
+  h3 { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-lo); font-weight:500; margin:14px 0 8px; }
+  button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+
+  #top { top:16px; left:16px; right:16px; height:52px; display:flex; align-items:center; gap:18px; padding:0 16px; }
+  #top a { color:var(--scan); text-decoration:none; }
+  #top .sp { flex:1; }
+  #share { color:var(--scan); border:1px solid var(--scan); padding:7px 12px; }
+  #share:hover { background:rgba(61,255,180,.08); }
+
+  #left { top:80px; left:16px; width:270px; bottom:16px; padding:14px; overflow:auto; }
+  #areas button { display:grid; grid-template-columns:1fr auto; width:100%; text-align:left; padding:8px 10px; border:1px solid transparent; margin-bottom:4px; }
+  #areas button:hover { border-color:var(--line); }
+  #areas button.on { border-color:var(--scan); background:rgba(61,255,180,.07); }
+  #areas b { font-family:'JetBrains Mono',monospace; font-weight:500; font-size:12px; letter-spacing:.06em; }
+  #areas small { grid-column:1 / -1; color:var(--text-lo); font-size:11px; margin-top:2px; }
+  #areas .sc { color:var(--anomaly); font-family:'JetBrains Mono',monospace; font-size:12px; }
+  #overview { width:100%; aspect-ratio:1.15; border:1px solid var(--line); display:block; cursor:pointer; }
+  #cands button { display:flex; justify-content:space-between; width:100%; padding:6px 8px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-lo); border-left:2px solid transparent; }
+  #cands button:hover, #cands button.on { color:var(--text-hi); border-left-color:var(--anomaly); background:rgba(255,181,71,.06); }
+  #cands span:last-child { color:var(--anomaly); }
+
+  #layers { right:16px; bottom:16px; width:250px; padding:14px; }
+  #layers label { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-lo); padding:3px 0; cursor:pointer; }
+  #layers label:hover { color:var(--text-hi); }
+  #layers input { accent-color:#3DFFB4; }
+  #layers input:checked + span { color:var(--text-hi); }
+  .note { font-size:11px; color:var(--text-lo); margin-top:10px; line-height:1.5; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; }
+
+  #patch { right:282px; top:80px; width:300px; padding:16px; display:none; max-height:calc(100vh - 96px); overflow:auto; }
+  #patch.show { display:block; }
+  #patch .close { position:absolute; top:10px; right:12px; color:var(--text-lo); font-size:18px; }
+  #p-score { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:44px; color:var(--anomaly); line-height:1; margin:6px 0 2px; }
+  #p-score.none { color:var(--text-lo); font-size:26px; }
+  .kv { display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-lo); padding:3px 0; letter-spacing:.06em; }
+  .kv b { color:var(--text-hi); font-weight:500; }
+  #thumbs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
+  #thumbs figure { text-align:center; }
+  #thumbs canvas { width:100%; aspect-ratio:1; display:block; border:1px solid var(--line); image-rendering:pixelated; }
+  #thumbs figcaption { font-family:'JetBrains Mono',monospace; font-size:8.5px; color:var(--text-lo); margin-top:3px; letter-spacing:.06em; }
+  #hint { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); color:var(--text-lo); pointer-events:none; }
+  #loading { position:fixed; inset:0; display:grid; place-items:center; background:rgba(4,10,7,.6); color:var(--scan); pointer-events:none; opacity:0; transition:opacity .3s; }
+  #loading.on { opacity:1; }
+  #nogl { position:fixed; left:16px; right:16px; top:120px; text-align:center; color:var(--scan); }
+  #nogl[hidden] { display:none; }
+
+  @media (max-width:760px) {
+    #top { left:8px; right:8px; top:8px; gap:10px; }
+    #top .hide-m { display:none; }
+    #left { top:auto; left:8px; right:8px; bottom:8px; width:auto; max-height:38vh; }
+    #overview, #cands-wrap { display:none; }
+    #layers { top:68px; right:8px; bottom:auto; width:170px; max-height:40vh; overflow:auto; padding:10px; }
+    #patch { left:8px; right:8px; top:68px; width:auto; z-index:5; }
+    #hint { display:none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header id="top" class="panel">
+  <a href="/" class="mono">← Story</a>
+  <h1>SONAR Explorer</h1>
+  <span class="mono hide-m" style="color:var(--text-lo)" id="summary"></span>
+  <span class="sp"></span>
+  <button id="share" class="mono">Copy link</button>
+</header>
+
+<aside id="left" class="panel">
+  <h3 style="margin-top:0">Surveyed areas</h3>
+  <div id="areas"></div>
+  <h3>Where they are</h3>
+  <canvas id="overview" width="260" height="226"></canvas>
+  <div id="cands-wrap"><h3>Top candidates in this area</h3><div id="cands"></div></div>
+</aside>
+
+<aside id="layers" class="panel">
+  <h3 style="margin-top:0">Surface</h3>
+  <div id="modes"></div>
+  <h3>Model</h3>
+  <label><input type="checkbox" id="t-heat" checked><span>Score heat</span></label>
+  <label><input type="checkbox" id="t-towers"><span>Score towers</span></label>
+  <label><input type="checkbox" id="t-grid"><span>64 m patch grid</span></label>
+  <p class="note">Layer colours are scaled per area. Scores are the model's real output (0–1); only patches scoring ≥ 0.5 were flagged.</p>
+</aside>
+
+<aside id="patch" class="panel">
+  <button class="close" id="p-close" aria-label="Close">×</button>
+  <div class="mono" style="color:var(--text-lo)" id="p-id">—</div>
+  <div id="p-score">—</div>
+  <div class="mono" style="color:var(--text-lo)" id="p-label">model score</div>
+  <div style="margin-top:12px">
+    <div class="kv"><span>RANK</span><b id="p-rank">—</b></div>
+    <div class="kv"><span>LAT / LON</span><b id="p-ll">—</b></div>
+    <div class="kv"><span>PATCH</span><b id="p-px">—</b></div>
+  </div>
+  <h3>The 7 layers the model read</h3>
+  <div id="thumbs"></div>
+</aside>
+
+<div id="hint" class="mono">Drag to orbit · scroll to zoom · click a patch</div>
+<div id="loading" class="mono">Loading area…</div>
+<div id="nogl" class="mono" hidden>The explorer needs WebGL. Try a recent desktop browser.</div>
+
+<script type="module" src="/src/explore/main.js"></script>
+</body>
+</html>
