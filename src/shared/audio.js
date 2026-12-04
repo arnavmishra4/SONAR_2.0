@@ -1,7 +1,7 @@
 // Sound: background music + sound effects, one on/off toggle.
 // Music: "I think I'd stay (jungle chill)" by Emmntt, CC0 (opengameart.org/content/i-think-id-stay-jungle-chill).
 // Effects in /audio/sfx, all CC0 from opengameart.org: "20 rustles - dry leaves" (qubodup), "Water drops", "Bell dings/chimes",
-// "Amb rain loop 1", "Forest Ambience", "War on Water" sndfx (airplane, low-passed to a distant hum).
+// "Amb rain loop 1", "Forest Ambience", "War on Water" sndfx (airplane, low-passed to a distant hum), Kenney "Interface Sounds" (tick).
 // Off by default (browsers block autoplay); the toggle remembers the choice in localStorage.
 
 const KEY = 'sonar-sound';
@@ -81,6 +81,14 @@ export function createAudio({ parent, loops = [] } = {}) {
     const start = e => { if (e.target !== btn && !on) set(true); removeEventListener('pointerdown', start); removeEventListener('keydown', start); };
     addEventListener('pointerdown', start); addEventListener('keydown', start);
   }
+
+  // Soft double click when the mouse moves onto anything clickable.
+  addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const el = e.target.closest?.('button, a, label, [role="button"]');
+    if (!el || el.contains(e.relatedTarget)) return; // moving between children of the same button
+    cue('tick', 0.8); cue('tick', 0.55, 1.15, 0.07);
+  });
 
   /** Turn sound on (needs a user gesture), unless the visitor switched it off before. */
   const enable = () => !on && localStorage.getItem(KEY) !== '0' && set(true);
