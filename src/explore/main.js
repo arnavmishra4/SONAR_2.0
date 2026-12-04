@@ -85,12 +85,11 @@ async function main() {
     showPatch(index, area, p, cell);
     const box = p || cell;
     box ? U.uSel.value.set(box.c0, box.r0, box.c1, box.r1) : U.uSel.value.set(-1, -1, -1, -1);
-    if (p && p.id !== state.patch) audio.ping(p === area.meta.patches[0]); // top-ranked patch gets the bright ping
     state.patch = p ? p.id : null; writeHash(); renderCands(area, state);
   }
 
   // ---------- panels ----------
-  const audio = createAudio({ parent: $('top') });
+  createAudio({ parent: $('top') });
   const drawOverview = createOverview(index, id => { if (id !== state.aoi) switchArea(id); });
   renderAreas(index, state);
   $('areas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.id !== state.aoi) switchArea(b.dataset.id); });

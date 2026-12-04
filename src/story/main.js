@@ -94,7 +94,7 @@ async function main() {
   const outro = await createMapOutro(ctx, index);
   const cam = createCameraPath(C, outro.mapCenter, outro.mapSpan);
   const hud = createHud(ctx, sections, cellsList, C_UV);
-  const audio = createAudio();
+  createAudio();
 
   const quality = createQuality({
     onDowngrade(level) {
@@ -146,7 +146,6 @@ async function main() {
     aircraft.update(sw, t);
     layers.update(b, t);
     hud.update(b, sw, camera, camTgt);
-    audio.setBeat(b);
 
     gl.render();
     requestAnimationFrame(frame);
