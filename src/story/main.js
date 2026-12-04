@@ -14,6 +14,7 @@ import { createAircraft } from './aircraft.js';
 import { createSky } from './sky.js';
 import { createMapOutro } from './mapOutro.js';
 import { createHud } from './hud.js';
+import { createAudio } from '../shared/audio.js';
 
 const mobile = matchMedia('(max-width: 700px)').matches;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -93,6 +94,7 @@ async function main() {
   const outro = await createMapOutro(ctx, index);
   const cam = createCameraPath(C, outro.mapCenter, outro.mapSpan);
   const hud = createHud(ctx, sections, cellsList, C_UV);
+  const audio = createAudio();
 
   const quality = createQuality({
     onDowngrade(level) {
@@ -144,6 +146,7 @@ async function main() {
     aircraft.update(sw, t);
     layers.update(b, t);
     hud.update(b, sw, camera, camTgt);
+    audio.setBeat(b);
 
     gl.render();
     requestAnimationFrame(frame);
