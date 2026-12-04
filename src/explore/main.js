@@ -78,14 +78,14 @@ async function main() {
     $('loading').classList.remove('on');
     return true;
   }
-  async function switchArea(id) { audio.cue('switch', 0.7); state.aoi = id; state.patch = null; selectPatch(null); if (await showArea(id)) selectPatch(null); } // drops anything picked on the old area mid-load; also writes the hash
+  async function switchArea(id) { audio.cue('rustleshort', 0.6); state.aoi = id; state.patch = null; selectPatch(null); if (await showArea(id)) selectPatch(null); } // drops anything picked on the old area mid-load; also writes the hash
 
   // ---------- patch selection ----------
   function selectPatch(p, cell) {
     showPatch(index, area, p, cell);
     const box = p || cell;
     box ? U.uSel.value.set(box.c0, box.r0, box.c1, box.r1) : U.uSel.value.set(-1, -1, -1, -1);
-    if (p && p.id !== state.patch) audio.cue(p === area.meta.patches[0] ? 'found' : 'select', 0.7);
+    if (p && p.id !== state.patch) p === area.meta.patches[0] ? audio.cue('bell', 0.5, 0.75) : audio.cue('drop', 0.6, 0.9 + Math.random() * 0.3);
     state.patch = p ? p.id : null; writeHash(); renderCands(area, state);
   }
 

@@ -1,33 +1,37 @@
-// Story cue sheet: which sound plays at which scroll beat. Thresholds match the visuals in main.js / layers.js.
+// Story cue sheet: soft, natural sounds at each scroll beat. Thresholds match the visuals in main.js / layers.js.
 import { createAudio } from '../shared/audio.js';
 import { clamp01 } from './camera.js';
 
 const layerAt = i => 6.05 + 0.7 * (i + 0.5) / 7; // layers.js: layer i lights up when peel passes i + 0.5
+// [beat, sound, volume, pitch, delay s]
 const CUES = [
-  [0.35, 'whoosh', 0.8],        // descent starts
-  [2.05, 'whoosh', 0.5],        // aircraft starts its pass
-  [2.95, 'shimmer', 0.7],       // point cloud appears
-  [4.05, 'peel', 0.8],          // canopy points stripped away
-  [4.5, 'rumble', 0.5],         // bare earth surface rebuilt
-  ...[0, 1, 2, 3, 4, 5, 6].map(i => [layerAt(i), 'layer', 0.5]), // fusion: each layer lights up
-  [6.85, 'merge', 0.7],         // layers merge into one stack
-  [7.0, 'grid', 0.6],           // patch grid drawn
-  [8.05, 'rise', 0.8],          // score towers rise
-  [9.1, 'found', 0.9],          // top candidate found
-  [9.15, 'chime', 0.6],
-  [9.6, 'whoosh', 0.7],         // zoom out to the map
+  [0.35, 'rustle', 0.7, 0.9],          // dropping through the canopy
+  [1.1, 'rustle2', 0.5, 0.8],
+  [2.95, 'drop', 0.6, 1.0],             // point cloud: a few drops of light
+  [2.95, 'drop', 0.45, 1.25, 0.35],
+  [2.95, 'drop', 0.35, 0.85, 0.8],
+  [4.05, 'rustle', 0.8, 1.0],           // canopy peeled away
+  [4.15, 'rustle2', 0.6, 0.9, 0.4],
+  [4.5, 'drop', 0.5, 0.6],              // bare earth settles
+  ...[0, 1, 2, 3, 4, 5, 6].map(i => [layerAt(i), 'drop', 0.45, 0.8 + i * 0.1]), // fusion: one drop per layer, rising
+  [6.85, 'bell', 0.35, 0.7],            // layers merge
+  [7.0, 'rustleshort', 0.5, 1.0],       // patch grid laid down
+  ...[0, 1, 2, 3, 4].map(i => [8.05, 'drop', 0.35, 0.9 + i * 0.12, i * 0.18]), // towers rise
+  [9.1, 'bell', 0.6, 0.75],             // top candidate: a slow, low bell
+  [9.1, 'bell', 0.3, 1.0, 0.6],
+  [9.6, 'rustle2', 0.5, 0.8],           // back out to the map
 ];
 
 export function createStorySound() {
-  const audio = createAudio({ loops: ['forest', 'plane', 'scanner'] });
+  const audio = createAudio({ loops: ['forest', 'rain', 'plane'] });
   let last = null;
-  return function update(b, swath) {
-    // ambience: jungle until the canopy is peeled; plane through the survey; scanner while swaths are being laid
+  return function update(b) {
+    // forest until the canopy is peeled; soft rain while the laser "rains" points down; distant plane through the survey
     audio.level('forest', 0.9 * (1 - clamp01((b - 3.6) / 0.9)));
-    audio.level('plane', 0.6 * clamp01((b - 1.6) / 0.4) * (1 - clamp01((b - 2.95) / 0.35)));
-    audio.level('scanner', swath > 0 && swath < 3 ? 0.25 : 0);
+    audio.level('rain', 0.5 * clamp01((b - 2.0) / 0.5) * (1 - clamp01((b - 3.8) / 0.6)));
+    audio.level('plane', 0.35 * clamp01((b - 1.6) / 0.4) * (1 - clamp01((b - 2.95) / 0.35)));
     // one-shots fire only when scrolling forward across their beat
-    if (last !== null && b > last) for (const [at, name, vol] of CUES) if (last < at && b >= at) audio.cue(name, vol);
+    if (last !== null && b > last) for (const [at, name, vol, rate, delay] of CUES) if (last < at && b >= at) audio.cue(name, vol, rate, delay);
     last = b;
   };
 }

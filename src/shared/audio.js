@@ -1,7 +1,7 @@
 // Sound: background music + sound effects, one on/off toggle.
 // Music: "I think I'd stay (jungle chill)" by Emmntt, CC0 (opengameart.org/content/i-think-id-stay-jungle-chill).
-// Effects in /audio/sfx, all CC0: Kenney sci-fi + interface sounds, "63 Digital sound effects", "War on Water" sndfx,
-// "Swishes sound pack", "Forest Ambience" (all opengameart.org).
+// Effects in /audio/sfx, all CC0 from opengameart.org: "20 rustles - dry leaves" (qubodup), "Water drops", "Bell dings/chimes",
+// "Amb rain loop 1", "Forest Ambience", "War on Water" sndfx (airplane, low-passed to a distant hum).
 // Off by default (browsers block autoplay); the toggle remembers the choice in localStorage.
 
 const KEY = 'sonar-sound';
@@ -22,6 +22,17 @@ export function createAudio({ parent, loops = [] } = {}) {
     }, 40);
   }
 
+  // Everything goes through a gentle low-pass and a small room echo, so nothing sounds sharp or close-miked.
+  function softChain() {
+    const input = ac.createGain(), lp = ac.createBiquadFilter(), verb = ac.createConvolver(), wet = ac.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 5000; wet.gain.value = 0.3;
+    const len = ac.sampleRate * 2.5, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
+    verb.buffer = ir;
+    input.connect(lp); lp.connect(ac.destination); lp.connect(verb).connect(wet).connect(ac.destination);
+    return input;
+  }
+
   const load = name => buffers[name] ??= fetch(`/audio/sfx/${name}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b));
 
   function startLoop(name) {
@@ -34,12 +45,12 @@ export function createAudio({ parent, loops = [] } = {}) {
     });
   }
 
-  /** One-shot effect. Silently skipped while sound is off. */
-  function cue(name, vol = 1) {
+  /** One-shot effect; rate changes pitch, delay is seconds from now. Silently skipped while sound is off. */
+  function cue(name, vol = 1, rate = 1, delay = 0) {
     if (!on) return;
     load(name).then(buf => {
       const s = ac.createBufferSource(), g = ac.createGain();
-      s.buffer = buf; g.gain.value = vol; s.connect(g).connect(out); s.start();
+      s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(out); s.start(ac.currentTime + delay);
     }).catch(() => {});
   }
 
@@ -52,7 +63,7 @@ export function createAudio({ parent, loops = [] } = {}) {
   function set(v) {
     on = v; localStorage.setItem(KEY, v ? '1' : '0');
     btn.textContent = `Sound ${v ? 'on' : 'off'}`; btn.setAttribute('aria-pressed', v);
-    if (v && !ac) { ac = new AudioContext(); out = ac.createGain(); out.connect(ac.destination); loops.forEach(startLoop); }
+    if (v && !ac) { ac = new AudioContext(); out = softChain(); loops.forEach(startLoop); }
     if (v) { music.play().catch(() => set(false)); fadeTo(0.5); ac.resume(); out.gain.setTargetAtTime(1, ac.currentTime, 0.2); }
     else { fadeTo(0, () => music.pause()); if (ac) { out.gain.setTargetAtTime(0, ac.currentTime, 0.2); setTimeout(() => !on && ac.suspend(), 800); } }
     if (v) for (const n in want) level(n, want[n]);

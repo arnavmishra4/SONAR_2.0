@@ -146,7 +146,7 @@ async function main() {
     aircraft.update(sw, t);
     layers.update(b, t);
     hud.update(b, sw, camera, camTgt);
-    sound(b, sw);
+    sound(b);
 
     gl.render();
     requestAnimationFrame(frame);
