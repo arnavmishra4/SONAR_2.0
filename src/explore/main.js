@@ -78,18 +78,19 @@ async function main() {
     $('loading').classList.remove('on');
     return true;
   }
-  async function switchArea(id) { state.aoi = id; state.patch = null; selectPatch(null); if (await showArea(id)) selectPatch(null); } // drops anything picked on the old area mid-load; also writes the hash
+  async function switchArea(id) { audio.cue('switch', 0.7); state.aoi = id; state.patch = null; selectPatch(null); if (await showArea(id)) selectPatch(null); } // drops anything picked on the old area mid-load; also writes the hash
 
   // ---------- patch selection ----------
   function selectPatch(p, cell) {
     showPatch(index, area, p, cell);
     const box = p || cell;
     box ? U.uSel.value.set(box.c0, box.r0, box.c1, box.r1) : U.uSel.value.set(-1, -1, -1, -1);
+    if (p && p.id !== state.patch) audio.cue(p === area.meta.patches[0] ? 'found' : 'select', 0.7);
     state.patch = p ? p.id : null; writeHash(); renderCands(area, state);
   }
 
   // ---------- panels ----------
-  createAudio({ parent: $('top') });
+  const audio = createAudio({ parent: $('top') });
   const drawOverview = createOverview(index, id => { if (id !== state.aoi) switchArea(id); });
   renderAreas(index, state);
   $('areas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.id !== state.aoi) switchArea(b.dataset.id); });
