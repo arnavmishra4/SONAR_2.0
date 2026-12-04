@@ -15,6 +15,7 @@ import { createSky } from './sky.js';
 import { createMapOutro } from './mapOutro.js';
 import { createHud } from './hud.js';
 import { createStorySound } from './sound.js';
+import { createTour } from './tour.js';
 
 const mobile = matchMedia('(max-width: 700px)').matches;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,7 +24,7 @@ const sections = [...document.querySelectorAll('section')];
 
 function noGL() {
   loading.remove();
-  document.querySelector('.hud').remove(); document.getElementById('gl').remove();
+  document.querySelector('.hud').remove(); document.getElementById('controls').remove(); document.getElementById('gl').remove();
   sections.forEach(s => s.classList.add('in'));
   document.getElementById('nogl').hidden = false;
 }
@@ -94,7 +95,8 @@ async function main() {
   const outro = await createMapOutro(ctx, index);
   const cam = createCameraPath(C, outro.mapCenter, outro.mapSpan);
   const hud = createHud(ctx, sections, cellsList, C_UV);
-  const sound = createStorySound();
+  const sound = createStorySound(document.getElementById('controls'));
+  createTour(sections, document.getElementById('tour'), sound.enable);
 
   const quality = createQuality({
     onDowngrade(level) {

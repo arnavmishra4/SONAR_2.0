@@ -82,5 +82,8 @@ export function createAudio({ parent, loops = [] } = {}) {
     addEventListener('pointerdown', start); addEventListener('keydown', start);
   }
 
-  return { cue, level };
+  /** Turn sound on (needs a user gesture), unless the visitor switched it off before. */
+  const enable = () => !on && localStorage.getItem(KEY) !== '0' && set(true);
+
+  return { cue, level, enable };
 }

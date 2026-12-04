@@ -22,10 +22,10 @@ const CUES = [
   [9.6, 'rustle2', 0.5, 0.8],           // back out to the map
 ];
 
-export function createStorySound() {
-  const audio = createAudio({ loops: ['forest', 'rain', 'plane'] });
+export function createStorySound(parent) {
+  const audio = createAudio({ parent, loops: ['forest', 'rain', 'plane'] });
   let last = null;
-  return function update(b) {
+  return Object.assign(function update(b) {
     // forest until the canopy is peeled; soft rain while the laser "rains" points down; distant plane through the survey
     audio.level('forest', 0.9 * (1 - clamp01((b - 3.6) / 0.9)));
     audio.level('rain', 0.5 * clamp01((b - 2.0) / 0.5) * (1 - clamp01((b - 3.8) / 0.6)));
@@ -33,5 +33,5 @@ export function createStorySound() {
     // one-shots fire only when scrolling forward across their beat
     if (last !== null && b > last) for (const [at, name, vol, rate, delay] of CUES) if (last < at && b >= at) audio.cue(name, vol, rate, delay);
     last = b;
-  };
+  }, { enable: audio.enable });
 }
