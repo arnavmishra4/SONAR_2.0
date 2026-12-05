@@ -51,7 +51,8 @@ async function main() {
     uTime: { value: 0 }, uHeight: { value: T.height }, uSat: { value: T.sat }, uLA: { value: T.la }, uLB: { value: T.lb },
     uHeatTex: { value: T.heat }, uSwath: { value: 0 }, uClassify: { value: 0 }, uSurface: { value: 0 }, uSatMix: { value: 1 },
     uGrid: { value: 0 }, uSweep: { value: 0 }, uPillars: { value: 0 }, uFind: { value: 0 }, uPR: { value: renderer.getPixelRatio() },
-    uC: { value: C_UV }, uFog: { value: 0.0055 },
+    uC: { value: C_UV }, uFog: { value: 0.0055 }, uPts: { value: 1 },
+    uInner: { value: null }, uIB: { value: new THREE.Vector4() }, uBright: { value: 1.15 }, // set by surround.js
   };
   const GL = /* glsl */`
     #define SX ${SX.toFixed(2)}

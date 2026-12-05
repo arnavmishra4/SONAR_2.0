@@ -69,10 +69,11 @@ export function createPointCloud({ scene, U, GL, area, mobile, worldX, wz }) {
       }`,
     fragmentShader: /* glsl */`
       ${GL}
+      uniform float uPts;
       varying vec3 vCol; varying float vAlpha, vDist, vY;
       void main(){
         vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard;
-        if (hash(gl_FragCoord.xy) >= vAlpha) discard;
+        if (hash(gl_FragCoord.xy) >= vAlpha * uPts) discard; // uPts: hidden under the orbit view's forest
         gl_FragColor = vec4(fogH(vCol * (1.15 - length(c)), vDist, vY), 1.0);
       }`,
   });

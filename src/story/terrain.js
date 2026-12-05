@@ -24,7 +24,7 @@ export function createTerrain({ scene, U, GL, area, mobile }) {
       ${HEIGHT_NORMAL}
       ${CONTOUR}
       ${CANOPY}
-      uniform sampler2D uHeight, uSat, uHeatTex; uniform float uTime, uSatMix, uSurface, uGrid, uSweep, uPillars, uFind; uniform vec2 uC;
+      uniform sampler2D uHeight, uSat, uHeatTex, uInner; uniform vec4 uIB; uniform float uBright; uniform float uTime, uSatMix, uSurface, uGrid, uSweep, uPillars, uFind; uniform vec2 uC;
       varying vec2 vUv; varying vec3 vWorld; varying float vDist;
       void main(){
         float r = length(vUv - 0.5) * 1.42, front = uSurface * 1.15;
@@ -35,7 +35,8 @@ export function createTerrain({ scene, U, GL, area, mobile }) {
         float hm = texture2D(uHeight, vUv).r * ${meta.reliefM.toFixed(2)};
         float cont = contour(hm, 2.5), major = contour(hm, 12.5);
         vec3 earth = mix(BG1 * 0.5, SCAN_DIM * 1.05, pow(lam, 1.6) * 0.85) + CONTOUR * (cont * 0.18 + major * 0.32);
-        vec3 sat = texture2D(uSat, vUv).rgb * (0.35 + 0.9 * lam) * 0.85 * canopy(vWorld.xz);
+        // same imagery and grade as the jungle around it (surround.js), plus the tile's own relief shading
+        vec3 sat = jungle(texture2D(uInner, uvIn(uIB, vWorld.xz)).rgb, uBright) * (0.6 + 0.65 * lam) * canopy(vWorld.xz);
         vec3 col = mix(earth, sat, uSatMix * (1.0 - uSurface));
 
         // 32 m cells (patch stride) and 64 m patch outlines

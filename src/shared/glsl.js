@@ -48,6 +48,13 @@ export const CANOPY = /* glsl */`
     }
     return 1.0 - smoothstep(0.0, 0.55, d);
   }
+  // natural-colour Sentinel graded to read as lush canopy (shared by the tile and the jungle around it)
+  vec3 jungle(vec3 c, float bright){
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    return max(mix(vec3(l), c, 1.45) * vec3(1.0, 1.0, 0.76) * bright, 0.0);
+  }
+  // world rect (minX, minZ, maxX, maxZ) -> image uv, north up (texture flipY)
+  vec2 uvIn(vec4 r, vec2 p){ return vec2((p.x - r.x) / (r.z - r.x), 1.0 - (p.y - r.y) / (r.w - r.y)); }
   // brightness multiplier for satellite colour seen up close; 1.0 once the crowns would alias (fragment shaders only: fwidth). Needs HASH.
   float canopy(vec2 p){
     float near = 1.0 - smoothstep(0.2, 0.8, length(fwidth(p)));
