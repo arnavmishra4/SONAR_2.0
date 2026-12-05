@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HEIGHT_NORMAL, CONTOUR } from '../shared/glsl.js';
+import { HEIGHT_NORMAL, CONTOUR, CANOPY } from '../shared/glsl.js';
 
 /** Terrain surface: satellite view early, bare earth after classification; grid, score heat and the top-patch beacon. */
 export function createTerrain({ scene, U, GL, area, mobile }) {
@@ -23,6 +23,7 @@ export function createTerrain({ scene, U, GL, area, mobile }) {
       ${GL}
       ${HEIGHT_NORMAL}
       ${CONTOUR}
+      ${CANOPY}
       uniform sampler2D uHeight, uSat, uHeatTex; uniform float uTime, uSatMix, uSurface, uGrid, uSweep, uPillars, uFind; uniform vec2 uC;
       varying vec2 vUv; varying vec3 vWorld; varying float vDist;
       void main(){
@@ -34,7 +35,7 @@ export function createTerrain({ scene, U, GL, area, mobile }) {
         float hm = texture2D(uHeight, vUv).r * ${meta.reliefM.toFixed(2)};
         float cont = contour(hm, 2.5), major = contour(hm, 12.5);
         vec3 earth = mix(BG1 * 0.5, SCAN_DIM * 1.05, pow(lam, 1.6) * 0.85) + CONTOUR * (cont * 0.18 + major * 0.32);
-        vec3 sat = texture2D(uSat, vUv).rgb * (0.35 + 0.9 * lam) * 0.7;
+        vec3 sat = texture2D(uSat, vUv).rgb * (0.35 + 0.9 * lam) * 0.85 * canopy(vWorld.xz);
         vec3 col = mix(earth, sat, uSatMix * (1.0 - uSurface));
 
         // 32 m cells (patch stride) and 64 m patch outlines

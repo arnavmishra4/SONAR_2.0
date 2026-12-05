@@ -15,7 +15,7 @@ export function createSky({ scene, U, area, mobile, worldX, wz }) {
   })();
   const clouds = [];
   for (let i = 0; i < (mobile ? 22 : 46); i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0x5f7a6d, transparent: true, depthWrite: false, opacity: 0 }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0x435a4f, transparent: true, depthWrite: false, opacity: 0 }));
     s.position.set((Math.random() - 0.5) * 220, 52 + Math.random() * 46, (Math.random() - 0.5) * 220);
     s.scale.setScalar(40 + Math.random() * 50); s.userData.o = 0.35 + Math.random() * 0.4; scene.add(s); clouds.push(s);
   }
@@ -33,6 +33,7 @@ export function createSky({ scene, U, area, mobile, worldX, wz }) {
   });
   scene.add(new THREE.Points(ffGeo, ffMat));
 
+  const starU = { uTime: U.uTime, uPR: U.uPR, uA: { value: 1 } };
   const NS = 2200, sp = new Float32Array(NS * 3), sr = new Float32Array(NS);
   for (let i = 0; i < NS; i++) {
     const th = Math.random() * 6.283, ph = Math.acos(Math.random() * 0.85 + 0.05);
@@ -40,11 +41,11 @@ export function createSky({ scene, U, area, mobile, worldX, wz }) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(sp, 3)); g.setAttribute('aR', new THREE.BufferAttribute(sr, 1));
   scene.add(new THREE.Points(g, new THREE.ShaderMaterial({
-    uniforms: { uTime: U.uTime, uPR: U.uPR }, transparent: true, depthWrite: false,
+    uniforms: starU, transparent: true, depthWrite: false,
     vertexShader: `uniform float uTime, uPR; attribute float aR; varying float vB;
       void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         vB = (0.35 + 0.65 * aR * aR) * (0.75 + 0.25 * sin(uTime * (0.8 + aR * 2.0) + aR * 50.0)); gl_PointSize = uPR * (0.8 + aR * 1.6); }`,
-    fragmentShader: `varying float vB; void main(){ float a = smoothstep(0.5, 0.1, length(gl_PointCoord - 0.5)); gl_FragColor = vec4(vec3(0.75, 0.9, 0.85) * vB, a * vB); }`,
+    fragmentShader: `uniform float uA; varying float vB; void main(){ float a = smoothstep(0.5, 0.1, length(gl_PointCoord - 0.5)); gl_FragColor = vec4(vec3(0.75, 0.9, 0.85) * vB, a * vB * uA); }`,
   })));
   const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
     const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.9)'); gr.addColorStop(0.24, 'rgba(255,255,255,.15)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -56,9 +57,13 @@ export function createSky({ scene, U, area, mobile, worldX, wz }) {
   halo.position.copy(dir); halo.scale.setScalar(320); scene.add(halo);
 
   return {
-    update(b) {
+    /** camY: above the star dome (orbit view) the stars and moon would sit between camera and ground, so hide them. */
+    update(b, camY) {
+      const sky = 1 - Math.min(Math.max((camY - 260) / 200, 0), 1);
+      starU.uA.value = sky; moon.material.opacity = sky; halo.material.opacity = 0.25 * sky;
       ffMat.uniforms.uAlpha.value = sstep(1.3, 1.7, b) * (1 - sstep(2.0, 2.3, b));
-      clouds.forEach(c => { c.material.opacity = c.userData.o * (0.4 + 0.6 * sstep(0.2, 0.9, b)) * (1 - sstep(1.55, 1.95, b)); c.position.x += 0.01; });
+      const cloudF = 1 - Math.min(Math.max((camY - 300) / 250, 0), 1); // clouds only once we're down near them
+      clouds.forEach(c => { c.material.opacity = 0.5 * cloudF * c.userData.o * (0.4 + 0.6 * sstep(0.2, 0.9, b)) * (1 - sstep(1.55, 1.95, b)); c.position.x += 0.01; });
     },
   };
 }

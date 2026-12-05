@@ -13,6 +13,7 @@ import { createTowers } from './towers.js';
 import { createAircraft } from './aircraft.js';
 import { createSky } from './sky.js';
 import { createMapOutro } from './mapOutro.js';
+import { createSurround } from './surround.js';
 import { createHud } from './hud.js';
 import { createStorySound } from './sound.js';
 import { createTour } from './tour.js';
@@ -31,7 +32,7 @@ function noGL() {
 
 async function main() {
   let gl;
-  try { gl = createRenderer(document.getElementById('gl'), { bloom: !location.search.includes('bloom=0'), pixelRatioCap: mobile ? 1.5 : 1.75, bloomStrength: mobile ? 0.55 : 0.85 }); }
+  try { gl = createRenderer(document.getElementById('gl'), { bloom: !location.search.includes('bloom=0'), pixelRatioCap: mobile ? 1.5 : 1.75, bloomStrength: mobile ? 0.55 : 0.85, far: 14000 }); }
   catch { return noGL(); }
   const { renderer, scene, camera } = gl;
 
@@ -92,7 +93,7 @@ async function main() {
   const { cellsList } = createTowers(ctx, top);
   const aircraft = createAircraft(ctx);
   const sky = createSky(ctx);
-  const outro = await createMapOutro(ctx, index);
+  const [outro, surround] = await Promise.all([createMapOutro(ctx, index), createSurround(ctx, index)]);
   const cam = createCameraPath(C, outro.mapCenter, outro.mapSpan);
   const hud = createHud(ctx, sections, cellsList, C_UV);
   const sound = createStorySound(document.getElementById('controls'));
@@ -131,6 +132,7 @@ async function main() {
     const { camPos, camTgt } = cam;
     camPos.x += Math.sin(t * 0.13) * 1.0; camPos.y += Math.sin(t * 0.19) * 0.5;
     camera.position.copy(camPos); camera.lookAt(camTgt);
+    camera.near = Math.min(Math.max(camPos.y * 0.004, 0.1), 8); camera.updateProjectionMatrix(); // depth precision from orbit height
 
     // story uniforms
     const sw = 3 * clamp01((b - 2.05) / 0.85);
@@ -144,7 +146,8 @@ async function main() {
     U.uPillars.value = sstep(8.05, 8.65, b);
     U.uFind.value = sstep(9.1, 9.45, b);
     outro.update(b);
-    sky.update(b);
+    surround.update(b, camPos.y);
+    sky.update(b, camPos.y);
     aircraft.update(sw, t);
     layers.update(b, t);
     hud.update(b, sw, camera, camTgt);

@@ -35,3 +35,24 @@ export const CONTOUR = /* glsl */`
     return 1.0 - clamp(abs(fract(f - 0.5) - 0.5) / fwidth(f), 0.0, 1.0);
   }
 `;
+
+// Satellite colour seen up close: procedural tree crowns (story terrain + surrounding jungle).
+export const CANOPY = /* glsl */`
+  // tree crowns: jittered cells, bright in the middle, dark gaps between (p in world units, 1 = 10 m)
+  float crowns(vec2 p){
+    vec2 i = floor(p), f = fract(p); float d = 8.0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){
+      vec2 o = vec2(x, y), c = i + o;
+      vec2 r = o + vec2(hash(c), hash(c + 31.7)) * 0.8 + 0.1 - f;
+      d = min(d, dot(r, r) * (0.5 + 1.0 * hash(c + 7.3)));
+    }
+    return 1.0 - smoothstep(0.0, 0.55, d);
+  }
+  // brightness multiplier for satellite colour seen up close; 1.0 once the crowns would alias (fragment shaders only: fwidth). Needs HASH.
+  float canopy(vec2 p){
+    float near = 1.0 - smoothstep(0.2, 0.8, length(fwidth(p)));
+    if (near <= 0.0) return 1.0;
+    float cr = crowns(p / 1.4) * 0.5 + crowns(p / 2.3 + 5.0) * 0.25 + crowns(p / 4.1 + 17.0) * 0.25;
+    return mix(1.0, mix(0.5, 1.25, cr), near);
+  }
+`;

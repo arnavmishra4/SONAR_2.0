@@ -8,7 +8,8 @@ export const sstep = (a, b, x) => ease(clamp01((x - a) / (b - a)));
 export function createCameraPath(C, mapCenter, mapSpan) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const keys = [
-    [0.0, V(0, 175, 120), V(0, 0, 0)],
+    [0.0, V(0, 3000, 1500), V(0, 0, -150)], // orbit: the jungle as a map, the survey areas outlined
+    [0.7, V(0, 175, 120), V(0, 0, 0)],
     [0.9, V(0, 135, 95), V(0, 0, 0)],
     [1.9, V(-8, 24, 56), V(0, 9, 0)],
     [2.15, V(-72, 48, 78), V(0, 9, 0)],
